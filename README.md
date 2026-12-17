@@ -1,12 +1,56 @@
-## Custom API
+## Account CRUD API
 
-### Introduction & Project Scope
-This API is centered around account creation and messaging, in essence it is a CRUD app. A user, by giving certain data, can create an account, authenticate their account, update their user account, and delete their user account. Furthermore, a user can send and receive messages to other, exisiting users. These messages can be viewed and deleted as well. __Note, this project was done as part of an onboarding process for a research group with the purpose of getting familiar with certain libraries and technologies. This being said, this API was developed in such way to compily with the requirements of the project, and only features a back-end__.
+### Introduction
+This project is a backend service for user accounts and messaging. It supports registration, login, account updates and deletion, and sending, viewing, and deleting messages.
 
-### How does it all work?
-For this API, the MVC design pattern was used to develop and organize the codebase. Using Python's Flask library, a number of routes were created for the different actions the users can take with regards to their account or their messages. The corresponding controller takes care of the user input, which is taken from the view, and sends it to the model where the database is updated. The database, used for storing all of the inputed data in this API, is a MySQL database, which is running in a Docker container. Finally, this API was deployed as a web app using Microsoft Azure. In this process, the MySQL db was also migrated to Microsoft Azure, in which the Docker container was no longer used for the API. In essence, the Docker container was only used in the development phase or testing phase of the project. Furthermore, the development phase was divided into three parts, the first being using SQLite as the db, the second one being the migration to MySQL, and the third being the deployment to Microsoft Azure. Additionally, the API was fully tested in Postman, both when the API only ran locally on the machine and also when the API was fully deployed to Microsoft Azure.  
+> This project was developed during a research group onboarding process to explore the tools and technologies used by the team. It provides a backend only.
+
+## How it works
+The API uses Flask routes to receive requests, controllers to validate input and handle application logic, and data access objects (DAOs) to read from and write to a MySQL database. Authentication tokens protect account and message operations. The database connection is configured through environment variables in `src/Functions.py`.
+
+During development, the project moved from SQLite to MySQL, with MySQL run in Docker for local development and testing. The API and database were later deployed to Microsoft Azure, and the endpoints were tested with Postman.
+
+## Code structure and request flow
+```mermaid
+flowchart TD
+    Client[API client / Postman] -->|HTTP request| Flask[Flask app: src/app.py]
+
+    Flask -->|/app/register, /app/login, /app/users/...| UsersController[Users controller]
+    Flask -->|/app/messages, /app/inbox/..., /app/sent/..., /app/messages/...| MessagesController[Messages controller]
+
+    UsersController --> Validation[Data validation]
+    MessagesController --> Validation
+    UsersController -->|authenticate or verify token| AuthDAO[AuthenticationDAO]
+    MessagesController -->|verify token| AuthDAO
+    UsersController --> UserDAO[UserDAO]
+    MessagesController --> MessageDAO[MessageDAO]
+
+    UserDAO --> DBConnect[db_connect in src/Functions.py]
+    MessageDAO --> DBConnect
+    AuthDAO --> DBConnect
+    DBConnect -->|mysql.connector connection and cursor| MySQL[(MySQL database)]
+
+    MySQL --- UsersTable[(users)]
+    MySQL --- AuthTable[(authentication)]
+    MySQL --- MessagesTable[(messages)]
+    MySQL --- RecipientsTable[(recipients)]
+
+    MySQL -->|query results| DBConnect
+    DBConnect -->|DAO result| UserDAO
+    DBConnect -->|DAO result| MessageDAO
+    DBConnect -->|DAO result| AuthDAO
+    UserDAO --> UsersController
+    MessageDAO --> MessagesController
+    AuthDAO --> UsersController
+    AuthDAO --> MessagesController
+    UsersController -->|JSON response and HTTP status| Flask
+    MessagesController -->|JSON response and HTTP status| Flask
+    Flask --> Client
+```
+
+The route handlers pass request data to the relevant controller. Controllers validate input and, for protected operations, check the user's token through `AuthenticationDAO`. The DAOs run SQL through the shared `db_connect` helper and return results to the controller, which formats the HTTP response. Message operations can use both `messages` and `recipients`; inbox reads also update read status.
 
 
-### Advisory 
+## Advisory 
 Make sure you have fully read the repository's license rule before taking any actions.
 
