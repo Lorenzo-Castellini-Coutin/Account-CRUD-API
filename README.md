@@ -10,7 +10,7 @@ The API uses Flask routes to receive requests, controllers to validate input and
 
 During development, the project moved from SQLite to MySQL, with MySQL run in Docker for local development and testing. The API and database were later deployed to Microsoft Azure, and the endpoints were tested with Postman.
 
-## Code structure and request flow
+### Code structure and request flow
 ```mermaid
 flowchart TD
     Client[API client / Postman] -->|HTTP request| Flask[Flask app: src/app.py]
